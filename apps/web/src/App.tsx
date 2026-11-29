@@ -4,6 +4,7 @@ import {
   type Diet, type Recipe,
 } from '@buzdolabi/shared'
 import { RecipeCard } from './RecipeCard.tsx'
+import { DEMO_MODE, fetchDemoRecipes } from './demo.ts'
 
 // Boş bırakılırsa Vite proxy'si üzerinden aynı origin kullanılır
 const API_URL = import.meta.env.VITE_API_URL ?? ''
@@ -19,7 +20,7 @@ function loadSaved(): string[] {
 }
 
 export default function App() {
-  const [ingredients, setIngredients] = useState<string[]>(loadSaved)
+  const [ingredients, setIngredients] = useState<string[]>(() => { const saved = loadSaved(); return saved.length || !DEMO_MODE ? saved : ['yumurta', 'domates', 'biber', 'patates', 'yoğurt'] })
   const [draft, setDraft] = useState('')
   const [diet, setDiet] = useState<Diet>('hepsi')
   const [maxMinutes, setMaxMinutes] = useState<number | undefined>(undefined)
@@ -56,7 +57,8 @@ export default function App() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetchRecipes(API_URL, { ingredients: list, diet, maxMinutes, servings, strict }, ctrl.signal)
+      const req = { ingredients: list, diet, maxMinutes, servings, strict }
+      const res = DEMO_MODE ? await fetchDemoRecipes(req) : await fetchRecipes(API_URL, req, ctrl.signal)
       setRecipes(res.recipes)
     } catch (e) {
       if (!ctrl.signal.aborted) setError(e instanceof Error ? e.message : 'Bir hata oluştu.')
@@ -73,6 +75,7 @@ export default function App() {
         <span className="hero-badge">Yapay zekâ destekli</span>
         <h1>Buzdolabı Şefi</h1>
         <p>Dolabında ne varsa yaz, sana ev usulü tarifler hazırlayalım.</p>
+        {DEMO_MODE && <p className="demo-note">Önizleme modu: örnek tarifler gösteriliyor.</p>}
       </header>
 
       <section className="panel" aria-label="Malzemeler">
