@@ -1,3 +1,47 @@
-# yemek
+# Buzdolabı Şefi 🍲
 
-Buzdolabı Şefi: yapay zekâ destekli tarif asistanı.
+Buzdolabındaki malzemeleri yaz, yapay zekâ (Claude) sana Türk ev mutfağından ilham alan tarifler önersin.
+Tek bir monorepo içinde **React web**, **React Native (Expo) mobil** uygulama ve küçük bir **Node.js backend** var.
+
+```
+packages/shared   Ortak tipler, zod şemaları, malzeme yardımcıları ve API istemcisi
+apps/server       Express backend: POST /api/recipes → Claude API (claude-opus-5-5)
+apps/web          Vite + React web arayüzü
+apps/mobile       Expo + React Native mobil uygulama
+```
+
+## Kurulum
+
+```bash
+npm install
+cp apps/server/.env.example apps/server/.env   # ANTHROPIC_API_KEY değerini doldur
+```
+
+## Çalıştırma
+
+```bash
+npm run dev:server   # http://localhost:8787
+npm run dev:web      # http://localhost:5173 (/api istekleri backend'e yönlenir)
+npm run dev:mobile   # Expo Go ile QR kodu okut
+```
+
+Mobilde gerçek telefonda test ederken `apps/mobile/.env` içine bilgisayarının yerel IP adresini yaz:
+`EXPO_PUBLIC_API_URL=http://192.168.1.20:8787` (Android emülatöründe `http://10.0.2.2:8787`).
+
+## Nasıl çalışır?
+
+1. Kullanıcı malzemeleri ekler; beslenme tercihi (vejetaryen, vegan, glutensiz), süre, kişi sayısı ve "sadece elimdekiler" seçeneklerini belirler.
+2. Uygulama `@buzdolabi/shared` içindeki `fetchRecipes` ile backend'e istek atar.
+3. Backend, Claude'dan **structured output** (JSON şeması) ile 3 tarif ister; yanıt zod ile doğrulanır.
+4. Her tarifte malzemeler (dolapta olanlar ✓), eksik malzemeler (alışveriş listesi), adımlar ve püf noktaları gösterilir.
+
+API anahtarı yalnızca backend'de durur; web ve mobil uygulama anahtarı hiç görmez. Backend IP başına dakikada 10 istekle sınırlandırılmıştır.
+
+Tarifler ev yemeği sitelerinin üslubundan ilham alır ama yapay zekâ tarafından özgün olarak yazılır; herhangi bir siteden içerik kopyalanmaz.
+
+## Kontroller
+
+```bash
+npm run typecheck
+npm test
+```

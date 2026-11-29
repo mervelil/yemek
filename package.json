@@ -1,0 +1,13 @@
+{
+  "name": "buzdolabi-asistani",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "dev:server": "npm run dev -w server",
+    "dev:web": "npm run dev -w web",
+    "dev:mobile": "npm run start -w mobile",
+    "typecheck": "npm run typecheck -w @buzdolabi/shared -w server -w web -w mobile",
+    "test": "npm test -w @buzdolabi/shared"
+  }
+}
