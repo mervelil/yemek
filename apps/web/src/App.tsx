@@ -70,98 +70,130 @@ export default function App() {
   const suggestions = SUGGESTED_INGREDIENTS.filter((s) => !ingredients.includes(s)).slice(0, 10)
 
   return (
-    <div className="page">
-      <header className="hero">
-        <span className="hero-badge">Yapay zekâ destekli</span>
-        <h1>Buzdolabı Şefi</h1>
-        <p>Dolabında ne varsa yaz, sana ev usulü tarifler hazırlayalım.</p>
-        {DEMO_MODE && <p className="demo-note">Önizleme modu: örnek tarifler gösteriliyor.</p>}
-      </header>
-
-      <section className="panel" aria-label="Malzemeler">
-        <label htmlFor="ingredient" className="label">Buzdolabında neler var?</label>
-        <div className="input-row">
-          <input
-            id="ingredient"
-            value={draft}
-            placeholder="ör. yumurta, domates, biber"
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitDraft() }
-            }}
-          />
-          <button type="button" className="btn-secondary" onClick={commitDraft}>Ekle</button>
+    <>
+      <nav className="navbar" aria-label="Uygulama">
+        <div className="navbar-inner">
+          <span className="navbar-title">Buzdolabı Şefi</span>
+          {DEMO_MODE && <span className="navbar-tag">Önizleme</span>}
         </div>
+      </nav>
 
-        {ingredients.length > 0 && (
-          <ul className="chips">
-            {ingredients.map((i) => (
-              <li key={i} className="chip">
-                {i}
-                <button type="button" aria-label={`${i} malzemesini çıkar`} onClick={() => remove(i)}>×</button>
-              </li>
-            ))}
-            <li><button type="button" className="link" onClick={() => setIngredients([])}>Tümünü temizle</button></li>
-          </ul>
-        )}
+      <main className="page">
+        <header className="hero">
+          <p className="eyebrow">Yapay zekâ destekli tarifler</p>
+          <h1>Dolabında ne varsa,<br />ondan güzel bir yemek.</h1>
+          <p className="lede">Malzemeleri yaz, sana ev usulü tarifler hazırlayalım.</p>
+        </header>
 
-        {suggestions.length > 0 && (
-          <div className="suggest">
-            <span>Hızlı ekle:</span>
-            {suggestions.map((s) => (
-              <button key={s} type="button" className="chip chip-ghost" onClick={() => setIngredients((c) => addIngredients(c, s))}>+ {s}</button>
-            ))}
+        <section className="group" aria-labelledby="ingredient-label">
+          <h2 id="ingredient-label" className="group-title">Malzemeler</h2>
+          <div className="surface">
+            <div className="search">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+              <input
+                id="ingredient"
+                value={draft}
+                placeholder="Malzeme ekle (ör. yumurta, domates)"
+                aria-labelledby="ingredient-label"
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitDraft() }
+                }}
+              />
+              {draft.trim() && <button type="button" className="text-btn" onClick={commitDraft}>Ekle</button>}
+            </div>
+
+            {ingredients.length > 0 && (
+              <ul className="tokens">
+                {ingredients.map((i) => (
+                  <li key={i} className="token">
+                    {i}
+                    <button type="button" aria-label={`${i} malzemesini çıkar`} onClick={() => remove(i)}>
+                      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {suggestions.length > 0 && (
+              <div className="suggest">
+                <span className="suggest-label">Öneriler</span>
+                <div className="suggest-row">
+                  {suggestions.map((s) => (
+                    <button key={s} type="button" className="suggest-chip" onClick={() => setIngredients((c) => addIngredients(c, s))}>{s}</button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        )}
+          {ingredients.length > 0 && (
+            <button type="button" className="text-btn group-foot" onClick={() => setIngredients([])}>Tümünü temizle</button>
+          )}
+        </section>
 
-        <div className="options">
-          <label>
-            Beslenme
-            <select value={diet} onChange={(e) => setDiet(e.target.value as Diet)}>
-              {DIETS.map((d) => <option key={d} value={d}>{DIET_LABELS[d]}</option>)}
-            </select>
-          </label>
-          <label>
-            Süre
-            <select value={maxMinutes ?? ''} onChange={(e) => setMaxMinutes(e.target.value ? Number(e.target.value) : undefined)}>
-              <option value="">Fark etmez</option>
-              <option value="15">15 dk</option>
-              <option value="30">30 dk</option>
-              <option value="60">1 saat</option>
-            </select>
-          </label>
-          <label>
-            Kişi
-            <select value={servings} onChange={(e) => setServings(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5, 6, 8].map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} />
-            Sadece elimdekiler
-          </label>
-        </div>
+        <section className="group" aria-labelledby="pref-label">
+          <h2 id="pref-label" className="group-title">Tercihler</h2>
+          <div className="surface list">
+            <div className="row">
+              <span className="row-label">Beslenme</span>
+              <Segmented name="diet" options={DIETS.map((d) => ({ label: DIET_LABELS[d], value: d }))} value={diet} onChange={setDiet} />
+            </div>
+            <div className="row">
+              <span className="row-label">Süre</span>
+              <Segmented name="time" options={TIMES} value={maxMinutes} onChange={setMaxMinutes} />
+            </div>
+            <div className="row">
+              <span className="row-label">Kişi sayısı</span>
+              <div className="stepper" role="group" aria-label="Kişi sayısı">
+                <button type="button" aria-label="Azalt" disabled={servings <= 1} onClick={() => setServings((n) => Math.max(1, n - 1))}>−</button>
+                <output aria-live="polite">{servings}</output>
+                <button type="button" aria-label="Artır" disabled={servings >= 12} onClick={() => setServings((n) => Math.min(12, n + 1))}>+</button>
+              </div>
+            </div>
+            <label className="row" htmlFor="strict">
+              <span className="row-label">Sadece elimdekiler</span>
+              <span className="switch">
+                <input id="strict" type="checkbox" role="switch" checked={strict} onChange={(e) => setStrict(e.target.checked)} />
+                <span aria-hidden="true" />
+              </span>
+            </label>
+          </div>
+        </section>
 
-        <button type="button" className="btn-primary" onClick={generate} disabled={loading}>
-          {loading ? 'Tarifler hazırlanıyor…' : 'Tarif öner'}
+        <button type="button" className="cta" onClick={generate} disabled={loading}>
+          {loading ? <><span className="spinner" aria-hidden="true" /> Hazırlanıyor</> : 'Tarif öner'}
         </button>
         {error && <p className="error" role="alert">{error}</p>}
-      </section>
 
-      {loading && (
-        <div className="loading" aria-live="polite">
-          <div className="pot" aria-hidden>🍲</div>
-          Şef malzemelerine bakıyor, birkaç saniye sürebilir…
-        </div>
-      )}
+        {loading && <p className="loading" aria-live="polite">Şef malzemelerine bakıyor, birkaç saniye sürebilir.</p>}
 
-      {!loading && recipes.length > 0 && (
-        <section className="results" aria-label="Tarifler">
-          {recipes.map((r, idx) => <RecipeCard key={`${r.title}-${idx}`} recipe={r} defaultOpen={idx === 0} />)}
-        </section>
-      )}
+        {!loading && recipes.length > 0 && (
+          <section className="results" aria-labelledby="results-label">
+            <h2 id="results-label" className="section-title">Senin için {recipes.length} tarif</h2>
+            {recipes.map((r, idx) => <RecipeCard key={`${r.title}-${idx}`} recipe={r} defaultOpen={idx === 0} />)}
+          </section>
+        )}
 
-      <footer className="footer">Tarifler yapay zekâ ile üretilir; pişirirken kendi damak tadını ve alerjilerini göz önünde bulundur.</footer>
+        <footer className="footer">Tarifler yapay zekâ ile üretilir. Pişirirken damak tadını ve alerjilerini göz önünde bulundur.</footer>
+      </main>
+    </>
+  )
+}
+
+const TIMES: { label: string; value: number | undefined }[] = [
+  { label: 'Fark etmez', value: undefined }, { label: '15 dk', value: 15 }, { label: '30 dk', value: 30 }, { label: '1 sa', value: 60 },
+]
+
+function Segmented<T>({ name, options, value, onChange }: { name: string; options: { label: string; value: T }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="segmented" role="radiogroup">
+      {options.map((o) => (
+        <label key={o.label} className={o.value === value ? 'on' : ''}>
+          <input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} />
+          {o.label}
+        </label>
+      ))}
     </div>
   )
 }

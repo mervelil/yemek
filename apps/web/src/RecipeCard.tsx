@@ -7,52 +7,52 @@ export function RecipeCard({ recipe, defaultOpen }: { recipe: ApiRecipe; default
   const [open, setOpen] = useState(!!defaultOpen)
   const total = recipe.prepMinutes + recipe.cookMinutes
   const video = recipeVideoLink(recipe)
+  const missing = recipe.missingIngredients.length
 
   return (
-    <article className="card">
+    <article className={`card${open ? ' open' : ''}`}>
       <button type="button" className="card-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <div>
-          <span className="card-cat">{recipe.category}</span>
-          <h2>{recipe.title}</h2>
-          <p className="card-desc">{recipe.description}</p>
-          <div className="meta">
-            <span>⏱ {total} dk</span>
-            <span>👥 {recipe.servings} kişilik</span>
-            <span>📊 {DIFFICULTY[recipe.difficulty]}</span>
-            {recipe.missingIngredients.length === 0
-              ? <span className="ok">✓ Eksik malzeme yok</span>
-              : <span className="warn">🛒 {recipe.missingIngredients.length} eksik</span>}
-          </div>
-        </div>
-        <span className="chev" aria-hidden>{open ? '−' : '+'}</span>
+        <span className="card-cat">{recipe.category}</span>
+        <h3>{recipe.title}</h3>
+        <p className="card-desc">{recipe.description}</p>
+        <dl className="facts">
+          <div><dt>Süre</dt><dd>{total} dk</dd></div>
+          <div><dt>Porsiyon</dt><dd>{recipe.servings} kişi</dd></div>
+          <div><dt>Zorluk</dt><dd>{DIFFICULTY[recipe.difficulty]}</dd></div>
+          <div><dt>Eksik</dt><dd className={missing ? 'warn' : 'ok'}>{missing ? `${missing} malzeme` : 'Yok'}</dd></div>
+        </dl>
+        <svg className="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
       </button>
 
       {open && (
         <div className="card-body">
-          <div>
-            <h3>Malzemeler</h3>
+          <div className="col">
+            <h4>Malzemeler</h4>
             <ul className="ing">
               {recipe.ingredients.map((i) => (
-                <li key={i.name} className={i.fromFridge ? 'have' : ''}>
-                  <span className="amt">{i.amount}</span> {i.name}
+                <li key={i.name}>
+                  <span className={`dot${i.fromFridge ? ' have' : ''}`} aria-label={i.fromFridge ? 'Dolapta var' : undefined} />
+                  <span className="ing-name">{i.name}</span>
+                  <span className="amt">{i.amount}</span>
                 </li>
               ))}
             </ul>
-            {recipe.missingIngredients.length > 0 && (
-              <p className="missing"><strong>Alışveriş listesi:</strong> {recipe.missingIngredients.join(', ')}</p>
+            {missing > 0 && (
+              <p className="missing"><strong>Alınacaklar</strong>{recipe.missingIngredients.join(', ')}</p>
             )}
-          </div>
-          <div>
             <a className="video-link" href={video.url} target="_blank" rel="noopener noreferrer">
-              <span className="yt" aria-hidden>▶</span> {video.label}
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" /><path d="M8 6.5v7l5.5-3.5z" /></svg>
+              {video.label}
             </a>
-            <h3>Hazırlanışı</h3>
-            <ol className="steps">{recipe.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+          </div>
+          <div className="col">
+            <h4>Hazırlanışı</h4>
+            <ol className="steps">{recipe.steps.map((s, i) => <li key={i}><span className="num">{i + 1}</span><p>{s}</p></li>)}</ol>
             {recipe.tips.length > 0 && (
-              <div className="tips">
-                <h4>Püf noktaları</h4>
+              <aside className="tips">
+                <h5>Püf noktaları</h5>
                 <ul>{recipe.tips.map((t, i) => <li key={i}>{t}</li>)}</ul>
-              </div>
+              </aside>
             )}
           </div>
         </div>
