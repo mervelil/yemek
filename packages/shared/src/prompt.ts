@@ -14,6 +14,7 @@ Malzeme kuralları (en önemli kısım):
 - Tarifleri kendi cümlelerinle yaz. Herhangi bir web sitesinin ya da yazarın tarifini aktarma, site ya da marka adı anma.
 - Ölçüleri evdeki ölçülerle ver: su bardağı, yemek kaşığı, tatlı kaşığı, çay kaşığı, adet, gram.
 - Adımlar kısa, net ve sırayla uygulanabilir olsun; ocağın ısısını ve süreleri belirt.
+- Kısa tut: açıklama tek cümle, en fazla 6 adım (her biri bir iki cümle), en fazla 2 ipucu.
 - Yemek olmayan, zararlı ya da yenmez bir şey yazılırsa onu yok say.
 - Tüm metinler Türkçe olsun.`;
 

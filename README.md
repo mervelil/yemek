@@ -31,10 +31,12 @@ Mobilde gerçek telefonda test ederken `apps/mobile/.env` içine bilgisayarını
 ## Nasıl çalışır?
 
 1. Kullanıcı malzemeleri ekler; beslenme tercihi (vejetaryen, vegan, glutensiz), süre, kişi sayısı ve "sadece elimdekiler" seçeneklerini belirler.
-2. Uygulama `@buzdolabi/shared` içindeki `fetchRecipes` ile backend'e istek atar.
-3. Backend, Claude'dan **structured output** (JSON şeması) ile 3 tarif ister; yanıt zod ile doğrulanır.
+2. Web uygulaması `fetchRecipesStream` ile akışlı uç noktaya (`/api/recipes/stream`), mobil uygulama `fetchRecipes` ile `/api/recipes`'e istek atar.
+3. Backend, Claude'dan **structured output** (JSON şeması) ile 3 tarif ister ve yanıtı akışla okur. Her tarif yazılıp bittiği anda doğrulanır ve web'e gönderilir; kullanıcı ilk tarifi birkaç saniyede görür, diğerleri arkasından gelir.
 4. Her tarifte malzemeler (dolapta olanlar ✓), eksik malzemeler (alışveriş listesi), adımlar ve püf noktaları gösterilir.
 5. Her tarifte bir YouTube butonu var. `apps/server/.env` içinde `YOUTUBE_API_KEY` (YouTube Data API v3) tanımlıysa backend yemeğin en alakalı videosunu bulup doğrudan ona bağlar; tanımlı değilse buton yemeğin adıyla YouTube araması açar. Video adresi asla yapay zekâya yazdırılmaz, böylece uydurma bağlantı oluşmaz.
+
+**Hız:** Tarif yazmak derin akıl yürütme istemediği için düşünme eforu varsayılan olarak `low`. Daha da hızlı yanıt için `apps/server/.env` içinde `CLAUDE_MODEL=claude-sonnet-5-5` yazabilirsin; eforu `RECIPE_EFFORT` ile değiştirebilirsin.
 
 API anahtarı yalnızca backend'de durur; web ve mobil uygulama anahtarı hiç görmez. Backend IP başına dakikada 10 istekle sınırlandırılmıştır.
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  DIETS, DIET_LABELS, SUGGESTED_INGREDIENTS, addIngredients, fetchRecipes, ingredientEmoji,
+  DIETS, DIET_LABELS, SUGGESTED_INGREDIENTS, addIngredients, fetchRecipesStream, ingredientEmoji,
   type ApiRecipe, type Diet,
 } from '@buzdolabi/shared'
 import { RecipeCard } from './RecipeCard.tsx'
@@ -79,17 +79,27 @@ export default function App() {
     setError(null)
     try {
       const req = { ingredients: list, diet, maxMinutes, servings, strict }
+      setRecipes([])
+      setSource(null)
+      setSearched(false)
+      let first = true
+      // Her tarif hazır olur olmaz ekrana ekle; ilk tarifte sonuçlara kaydır
+      const onRecipe = (r: ApiRecipe) => {
+        if (ctrl.signal.aborted) return
+        setRecipes((cur) => [...cur, r])
+        if (first) {
+          first = false
+          requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+        }
+      }
       if (DEMO_MODE) {
-        const res = await fetchDemoRecipes(req, ctrl.signal)
-        setRecipes(res.recipes)
+        const res = await fetchDemoRecipes(req, ctrl.signal, onRecipe)
         setSource(res.source)
       } else {
-        const res = await fetchRecipes(API_URL, req, ctrl.signal)
-        setRecipes(res.recipes)
+        await fetchRecipesStream(API_URL, req, onRecipe, ctrl.signal)
         setSource(null)
       }
       setSearched(true)
-      requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
     } catch (e) {
       if (!ctrl.signal.aborted) setError(e instanceof Error ? e.message : 'Bir hata oluştu.')
     } finally {
@@ -214,13 +224,13 @@ export default function App() {
         </section>
       </main>
 
-      {loading && (
+      {loading && recipes.length === 0 && (
         <div className="pot-loader" aria-live="polite">
           <div className="pot" aria-hidden="true">
             {ingredients.slice(0, 5).map((i, idx) => <span key={i} style={{ '--d': `${idx * 0.25}s` } as React.CSSProperties}>{ingredientEmoji(i)}</span>)}
             <div className="pot-body" />
           </div>
-          <p>Malzemeler tencereye giriyor, tarifler birkaç saniyede hazır.</p>
+          <LoaderLine />
         </div>
       )}
 
@@ -233,15 +243,22 @@ export default function App() {
         </section>
       )}
 
-      {!loading && recipes.length > 0 && (
+      {recipes.length > 0 && (
         <section className="results" ref={resultsRef} aria-labelledby="results-title">
           <div className="results-head">
-            <h2 id="results-title">Dolabından çıkan {recipes.length} tarif</h2>
+            <h2 id="results-title">{loading ? `${recipes.length} tarif hazır, şef devam ediyor` : `Dolabından çıkan ${recipes.length} tarif`}</h2>
             <p>Bir tarifi seç, malzemelere bak, sonra "Pişirmeye başla" ile adım adım ilerle.</p>
             {source && <p className={`source ${source}`}>{source === 'claude' ? 'Claude bu tarifleri senin dolabına göre az önce yazdı.' : 'Önizleme: Claude\'a bağlanılamadığı için tarifler, dolabındaki malzemelere göre örnek tarif kütüphanesinden seçildi.'}</p>}
           </div>
           <div className="cards">
             {recipes.map((r, idx) => <RecipeCard key={`${r.title}-${idx}`} recipe={r} index={idx} defaultOpen={idx === 0} onCook={() => setCooking(r)} />)}
+            {loading && (
+              <div className="card-writing" aria-live="polite">
+                <span className="pen" aria-hidden="true">✍️</span>
+                <p>Sıradaki tarif yazılıyor…</p>
+                <div className="shimmer" aria-hidden="true"><i /><i /><i /></div>
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -251,4 +268,22 @@ export default function App() {
       {cooking && <CookingMode recipe={cooking} onClose={() => setCooking(null)} />}
     </div>
   )
+}
+
+const LOADER_LINES = [
+  'Malzemeler tencereye giriyor…',
+  'Şef dolabı karıştırıyor…',
+  'Ocak ısınıyor, ilk tarif geliyor…',
+  'Baharatlar tartılıyor…',
+  'Tadına bakılıyor…',
+]
+
+/** Beklerken birkaç saniyede bir değişen esprili durum satırı. */
+function LoaderLine() {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setI((n) => (n + 1) % LOADER_LINES.length), 1800)
+    return () => clearInterval(t)
+  }, [])
+  return <p key={i} className="loader-line">{LOADER_LINES[i]}</p>
 }

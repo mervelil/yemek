@@ -33,6 +33,13 @@ export function inFridge(name: string, fridge: string[]): boolean {
  * Modelin cevabını kullanıcının gerçek dolabına göre düzeltir: "dolapta var" işaretini ve eksik listesini
  * yeniden hesaplar. Sadece elimdekiler seçiliyse eksik malzemesi olan tarifleri eler.
  */
+// Eksikse tarifin özü değişen ana malzemeler: bunlar dolapta yoksa tarif hiç önerilmez
+const MAIN_WORDS = ["kıyma", "et", "dana", "kuzu", "tavuk", "hindi", "balık", "somon", "ton", "karides", "sucuk", "pastırma", "yoğurt", "süt", "peynir", "kaşar", "lor", "krema", "tereyağı", "yumurta", "pirinç", "bulgur", "makarna", "mercimek", "nohut", "fasulye"];
+function isMain(name: string): boolean {
+  const first = name.toLocaleLowerCase("tr").trim().split(/\s+/)[0] ?? "";
+  return MAIN_WORDS.some((w) => first === w || (w.length > 3 && first.startsWith(w)));
+}
+
 export function reconcileRecipes(recipes: Recipe[], fridge: string[], strict: boolean): Recipe[] {
   const out: Recipe[] = [];
   for (const r of recipes) {
@@ -41,6 +48,7 @@ export function reconcileRecipes(recipes: Recipe[], fridge: string[], strict: bo
     const usesFridge = ingredients.some((i) => i.fromFridge);
     if (!usesFridge) continue;
     if (strict ? missing.length > 0 : missing.length > 2) continue;
+    if (missing.some(isMain)) continue;
     out.push({ ...r, ingredients, missingIngredients: missing });
   }
   return out;

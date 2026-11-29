@@ -50,13 +50,27 @@ test("dolap eşleşmesi", () => {
 
 test("dolapta olmayan malzeme eksik sayılır, sadece elimdekiler modunda tarif elenir", () => {
   const r = {
-    title: "Yoğurtlu patates", description: "", category: "Meze", difficulty: "kolay" as const, prepMinutes: 5, cookMinutes: 20, servings: 2,
-    ingredients: [{ name: "patates", amount: "3", fromFridge: true }, { name: "yoğurt", amount: "1 su bardağı", fromFridge: true }, { name: "tuz", amount: "", fromFridge: true }],
+    title: "Maydanozlu patates", description: "", category: "Meze", difficulty: "kolay" as const, prepMinutes: 5, cookMinutes: 20, servings: 2,
+    ingredients: [{ name: "patates", amount: "3", fromFridge: true }, { name: "maydanoz", amount: "yarım demet", fromFridge: true }, { name: "tuz", amount: "", fromFridge: true }],
     missingIngredients: [], steps: [], tips: [],
   };
   const [fixed] = reconcileRecipes([r], ["patates", "kıyma"], false);
-  assert.deepEqual(fixed.missingIngredients, ["yoğurt"]);
+  assert.deepEqual(fixed.missingIngredients, ["maydanoz"]);
   assert.equal(fixed.ingredients[1].fromFridge, false);
   assert.equal(fixed.ingredients[2].fromFridge, false);
   assert.equal(reconcileRecipes([r], ["patates", "kıyma"], true).length, 0);
+});
+
+test("akıştaki yarım JSON'dan tamamlanan tarifler çıkarılır", async () => {
+  const { extractCompletedRecipes } = await import("./stream.ts");
+  const partial = '{"recipes":[{"title":"Menemen","steps":["a {b}","c \\"d\\""]},{"title":"Çor';
+  assert.deepEqual(extractCompletedRecipes(partial), [{ title: "Menemen", steps: ["a {b}", 'c "d"'] }]);
+  assert.equal(extractCompletedRecipes('{"reci').length, 0);
+});
+
+test("eksik ana malzeme (yoğurt) olan tarif elenir, küçük eksik (maydanoz) kalır", async () => {
+  const { reconcileRecipes } = await import("./reconcile.ts");
+  const mk = (title: string, names: string[]) => ({ title, description: "", category: "", difficulty: "kolay" as const, prepMinutes: 1, cookMinutes: 1, servings: 2, ingredients: names.map((name) => ({ name, amount: "1", fromFridge: true })), missingIngredients: [], steps: [], tips: [] });
+  const out = reconcileRecipes([mk("Yoğurtlu", ["kıyma", "yoğurt"]), mk("Köfte", ["kıyma", "maydanoz"])], ["kıyma", "soğan"], false);
+  assert.deepEqual(out.map((r) => r.title), ["Köfte"]);
 });

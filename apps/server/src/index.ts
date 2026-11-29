@@ -37,6 +37,27 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, model: MODEL });
 });
 
+function apiErrorResponse(err: unknown): { status: number; error: string } {
+  if (err instanceof RecipeGenerationError) return { status: err.status, error: err.message };
+  if (err instanceof Anthropic.AuthenticationError) {
+    console.error("ANTHROPIC_API_KEY geçersiz ya da tanımlı değil");
+    return { status: 500, error: "Sunucu yapılandırması eksik." };
+  }
+  if (err instanceof Anthropic.RateLimitError) return { status: 429, error: "Şu an çok yoğunuz, biraz sonra tekrar dene." };
+  if (err instanceof Anthropic.APIError) {
+    console.error(`Claude API hatası ${err.status}:`, err.message);
+    return { status: 502, error: "Tarif servisi şu an yanıt vermiyor, tekrar dene." };
+  }
+  console.error(err);
+  return { status: 500, error: "Beklenmeyen bir hata oluştu." };
+}
+
+// YOUTUBE_API_KEY varsa tarife gerçek bir video ekler (hata olursa atlanır)
+async function withVideo<T extends { title: string }>(r: T) {
+  const video = await findRecipeVideo(r.title);
+  return video ? { ...r, video } : r;
+}
+
 app.post("/api/recipes", rateLimit, async (req, res) => {
   const parsed = RecipeRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -44,23 +65,32 @@ app.post("/api/recipes", rateLimit, async (req, res) => {
   }
   try {
     const { recipes } = await generateRecipes(parsed.data);
-    // YOUTUBE_API_KEY varsa her tarif için gerçek bir video ekle (paralel, hata olursa atlanır)
-    const videos = await Promise.all(recipes.map((r) => findRecipeVideo(r.title)));
-    res.json({ recipes: recipes.map((r, i) => (videos[i] ? { ...r, video: videos[i] } : r)) });
+    res.json({ recipes: await Promise.all(recipes.map(withVideo)) });
   } catch (err) {
-    if (err instanceof RecipeGenerationError) return void res.status(err.status).json({ error: err.message });
-    if (err instanceof Anthropic.AuthenticationError) {
-      console.error("ANTHROPIC_API_KEY geçersiz ya da tanımlı değil");
-      return void res.status(500).json({ error: "Sunucu yapılandırması eksik." });
-    }
-    if (err instanceof Anthropic.RateLimitError) return void res.status(429).json({ error: "Şu an çok yoğunuz, biraz sonra tekrar dene." });
-    if (err instanceof Anthropic.APIError) {
-      console.error(`Claude API hatası ${err.status}:`, err.message);
-      return void res.status(502).json({ error: "Tarif servisi şu an yanıt vermiyor, tekrar dene." });
-    }
-    console.error(err);
-    res.status(500).json({ error: "Beklenmeyen bir hata oluştu." });
+    const { status, error } = apiErrorResponse(err);
+    res.status(status).json({ error });
   }
+});
+
+// Akışlı uç nokta (Server-Sent Events): her tarif hazır olur olmaz "recipe" olayı olarak gönderilir
+app.post("/api/recipes/stream", rateLimit, async (req, res) => {
+  const parsed = RecipeRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return void res.status(400).json({ error: "En az bir malzeme yazmalısın (en fazla 30)." });
+  }
+  res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache", Connection: "keep-alive" });
+  const send = (event: string, data: unknown) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  const ctrl = new AbortController();
+  res.on("close", () => ctrl.abort());
+  const pending: Promise<void>[] = [];
+  try {
+    await generateRecipes(parsed.data, (r) => pending.push(withVideo(r).then((v) => void send("recipe", v))), ctrl.signal);
+    await Promise.all(pending);
+    send("done", {});
+  } catch (err) {
+    if (!ctrl.signal.aborted) send("error", apiErrorResponse(err));
+  }
+  res.end();
 });
 
 const port = Number(process.env.PORT ?? 8787);
