@@ -5,7 +5,7 @@ import {
 } from '@buzdolabi/shared'
 import { RecipeCard } from './RecipeCard.tsx'
 import { CookingMode } from './CookingMode.tsx'
-import { DEMO_MODE, fetchDemoRecipes } from './demo.ts'
+import { DEMO_MODE, fetchDemoRecipes, type RecipeSource } from './demo.ts'
 
 // Boş bırakılırsa Vite proxy'si üzerinden aynı origin kullanılır
 const API_URL = import.meta.env.VITE_API_URL ?? ''
@@ -36,7 +36,7 @@ const TIMES: { label: string; value: number | undefined }[] = [
 export default function App() {
   const [ingredients, setIngredients] = useState<string[]>(() => {
     const saved = loadSaved()
-    return saved.length || !DEMO_MODE ? saved : ['yumurta', 'domates', 'biber', 'patates', 'yoğurt', 'kaşar peyniri']
+    return saved.length || !DEMO_MODE ? saved : ['yumurta', 'domates', 'biber', 'patates', 'kıyma', 'soğan']
   })
   const [draft, setDraft] = useState('')
   const [diet, setDiet] = useState<Diet>('hepsi')
@@ -47,6 +47,8 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [cooking, setCooking] = useState<ApiRecipe | null>(null)
+  const [source, setSource] = useState<RecipeSource | null>(null)
+  const [searched, setSearched] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
   const resultsRef = useRef<HTMLElement | null>(null)
 
@@ -77,8 +79,16 @@ export default function App() {
     setError(null)
     try {
       const req = { ingredients: list, diet, maxMinutes, servings, strict }
-      const res = DEMO_MODE ? await fetchDemoRecipes(req) : await fetchRecipes(API_URL, req, ctrl.signal)
-      setRecipes(res.recipes)
+      if (DEMO_MODE) {
+        const res = await fetchDemoRecipes(req, ctrl.signal)
+        setRecipes(res.recipes)
+        setSource(res.source)
+      } else {
+        const res = await fetchRecipes(API_URL, req, ctrl.signal)
+        setRecipes(res.recipes)
+        setSource(null)
+      }
+      setSearched(true)
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
     } catch (e) {
       if (!ctrl.signal.aborted) setError(e instanceof Error ? e.message : 'Bir hata oluştu.')
@@ -96,7 +106,7 @@ export default function App() {
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3" /><path d="M5 9.5h14M8.5 5.5v2M8.5 12.5v3" /></svg>
           Buzdolabı Şefi
         </span>
-        {DEMO_MODE && <span className="tag">Önizleme · örnek tarifler</span>}
+        {DEMO_MODE && <span className="tag">Önizleme</span>}
       </header>
 
       <main className="layout">
@@ -214,11 +224,21 @@ export default function App() {
         </div>
       )}
 
+      {!loading && searched && recipes.length === 0 && (
+        <section className="results" ref={resultsRef}>
+          <div className="no-result">
+            <h2>Bu dolaptan tarif çıkmadı</h2>
+            <p>Seçtiğin malzemelerle ve tercihlerle uygun bir tarif bulamadım. Bir iki malzeme daha eklemeyi ya da "sadece elimdekiler" seçeneğini kapatmayı dene.</p>
+          </div>
+        </section>
+      )}
+
       {!loading && recipes.length > 0 && (
         <section className="results" ref={resultsRef} aria-labelledby="results-title">
           <div className="results-head">
             <h2 id="results-title">Dolabından çıkan {recipes.length} tarif</h2>
             <p>Bir tarifi seç, malzemelere bak, sonra "Pişirmeye başla" ile adım adım ilerle.</p>
+            {source && <p className={`source ${source}`}>{source === 'claude' ? 'Claude bu tarifleri senin dolabına göre az önce yazdı.' : 'Önizleme: Claude\'a bağlanılamadığı için tarifler, dolabındaki malzemelere göre örnek tarif kütüphanesinden seçildi.'}</p>}
           </div>
           <div className="cards">
             {recipes.map((r, idx) => <RecipeCard key={`${r.title}-${idx}`} recipe={r} index={idx} defaultOpen={idx === 0} onCook={() => setCooking(r)} />)}

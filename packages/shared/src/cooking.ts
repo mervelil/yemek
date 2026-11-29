@@ -1,6 +1,7 @@
 /** Yaygın malzemeler için ikon. Bulunamazsa genel bir kavanoz ikonu döner. */
 const EMOJI: [RegExp, string][] = [
-  [/yumurta/, "🥚"], [/domates|salça/, "🍅"], [/biber/, "🫑"], [/soğan/, "🧅"], [/sarımsak/, "🧄"],
+  [/^tuz|salça/, "🧂"],
+  [/yumurta/, "🥚"], [/domates/, "🍅"], [/biber/, "🫑"], [/soğan/, "🧅"], [/sarımsak/, "🧄"],
   [/patates/, "🥔"], [/patlıcan/, "🍆"], [/kabak/, "🥒"], [/salatalık|hıyar/, "🥒"], [/havuç/, "🥕"],
   [/mantar/, "🍄"], [/ıspanak|marul|roka|maydanoz|dereotu|nane|yeşillik/, "🥬"], [/brokoli|karnabahar/, "🥦"],
   [/mısır/, "🌽"], [/limon/, "🍋"], [/elma/, "🍎"], [/muz/, "🍌"], [/çilek/, "🍓"], [/portakal|mandalina/, "🍊"],

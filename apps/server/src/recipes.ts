@@ -1,7 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { RecipeResponseSchema, type RecipeRequestSchema, type RecipeResponse } from "@buzdolabi/shared";
+import { RecipeResponseSchema, SYSTEM_PROMPT, buildUserPrompt, reconcileRecipes, type RecipeRequestSchema, type RecipeResponse } from "@buzdolabi/shared";
 import { z } from "zod";
-import { SYSTEM_PROMPT, buildUserPrompt } from "./prompt.ts";
 
 const client = new Anthropic();
 export const MODEL = process.env.CLAUDE_MODEL ?? "claude-opus-5-5";
@@ -46,5 +45,10 @@ export async function generateRecipes(req: z.output<typeof RecipeRequestSchema>)
   }
   const result = RecipeResponseSchema.safeParse(parsed);
   if (!result.success) throw new RecipeGenerationError("Yapay zekâ yanıtı beklenen biçimde değil, lütfen tekrar dene.");
-  return result.data;
+  // Modelin "dolapta var" işaretlerine güvenme: kullanıcının gerçek listesine göre yeniden hesapla
+  const recipes = reconcileRecipes(result.data.recipes, req.ingredients, req.strict);
+  if (recipes.length === 0) {
+    throw new RecipeGenerationError("Bu malzemelerle uygun tarif çıkmadı. Birkaç malzeme daha ekleyip tekrar dener misin?", 422);
+  }
+  return { recipes };
 }

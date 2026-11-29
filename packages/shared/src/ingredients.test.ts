@@ -35,3 +35,28 @@ test("adımdaki süreyi bulur", () => {
   assert.equal(stepMinutes("Kısık ateşte 1 saat pişirin"), 60);
   assert.equal(stepMinutes("Servis edin"), null);
 });
+
+import { inFridge, isStaple, reconcileRecipes } from "./reconcile.ts";
+
+test("dolap eşleşmesi", () => {
+  assert.ok(inFridge("yeşil biber", ["biber"]));
+  assert.ok(inFridge("kaşar peyniri", ["kaşar"]));
+  assert.ok(inFridge("peynir", ["kaşar peyniri"]));
+  assert.ok(!inFridge("domates salçası", ["domates"]));
+  assert.ok(!inFridge("yoğurt", ["kıyma", "patates"]));
+  assert.ok(isStaple("tuz, karabiber, pul biber"));
+  assert.ok(!isStaple("tereyağı"));
+});
+
+test("dolapta olmayan malzeme eksik sayılır, sadece elimdekiler modunda tarif elenir", () => {
+  const r = {
+    title: "Yoğurtlu patates", description: "", category: "Meze", difficulty: "kolay" as const, prepMinutes: 5, cookMinutes: 20, servings: 2,
+    ingredients: [{ name: "patates", amount: "3", fromFridge: true }, { name: "yoğurt", amount: "1 su bardağı", fromFridge: true }, { name: "tuz", amount: "", fromFridge: true }],
+    missingIngredients: [], steps: [], tips: [],
+  };
+  const [fixed] = reconcileRecipes([r], ["patates", "kıyma"], false);
+  assert.deepEqual(fixed.missingIngredients, ["yoğurt"]);
+  assert.equal(fixed.ingredients[1].fromFridge, false);
+  assert.equal(fixed.ingredients[2].fromFridge, false);
+  assert.equal(reconcileRecipes([r], ["patates", "kıyma"], true).length, 0);
+});

@@ -159,7 +159,7 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
 @media (max-width: 720px) { .recipe { grid-template-columns: 1fr; } }
 .recipe-cover { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 22px; padding-right: 130px; background: var(--tone); color: #24132f; overflow: hidden; min-height: 200px; }
 .cover-emoji { position: absolute; right: 14px; bottom: 10px; font-size: 6.5rem; line-height: 1; transform: rotate(-12deg); filter: drop-shadow(0 12px 18px rgb(0 0 0 / 18%)); }
-.cover-cat { align-self: flex-start; padding: 5px 12px; border-radius: 999px; background: rgb(36 19 47 / 88%); color: #fff; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.cover-cat { align-self: flex-start; white-space: nowrap; padding: 5px 12px; border-radius: 999px; background: rgb(36 19 47 / 88%); color: #fff; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .match { position: relative; display: flex; align-items: center; gap: 10px; font-size: .9rem; }
 .match svg { width: 46px; height: 46px; transform: rotate(-90deg); }
 .match .ring-bg { stroke: rgb(36 19 47 / 18%); stroke-width: 4; }
@@ -234,3 +234,9 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
   .cook-nav button { padding: 14px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.source { display: inline-block; margin-top: 10px !important; padding: 6px 12px; border-radius: 999px; font-size: .85rem; font-weight: 600; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink) !important; }
+.source.claude { background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.no-result { padding: 28px; border-radius: 28px; background: var(--surface); border: 1px dashed var(--line); }
+.no-result h2 { margin: 0 0 6px; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; }
+.no-result p { margin: 0; color: var(--muted); max-width: 60ch; }
