@@ -21,3 +21,17 @@ test("backend video bulduysa onu kullanır", () => {
   assert.equal(recipeVideoLink({ title: "Menemen", video: v }).url, v.url);
   assert.match(recipeVideoLink({ title: "Menemen" }).url, /results\?search_query=Menemen/);
 });
+
+import { ingredientEmoji, stepMinutes } from "./cooking.ts";
+
+test("malzeme ikonları", () => {
+  assert.equal(ingredientEmoji("Yeşil Biber"), "🫑");
+  assert.equal(ingredientEmoji("tavuk göğsü"), "🍗");
+  assert.equal(ingredientEmoji("kinoa"), "🫙");
+});
+
+test("adımdaki süreyi bulur", () => {
+  assert.equal(stepMinutes("25-30 dakika kızarana kadar pişirin"), 30);
+  assert.equal(stepMinutes("Kısık ateşte 1 saat pişirin"), 60);
+  assert.equal(stepMinutes("Servis edin"), null);
+});

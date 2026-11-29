@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  DIETS, DIET_LABELS, SUGGESTED_INGREDIENTS, addIngredients, fetchRecipes,
+  DIETS, DIET_LABELS, SUGGESTED_INGREDIENTS, addIngredients, fetchRecipes, ingredientEmoji,
   type ApiRecipe, type Diet,
 } from '@buzdolabi/shared'
 import { RecipeCard } from './RecipeCard.tsx'
+import { CookingMode } from './CookingMode.tsx'
 import { DEMO_MODE, fetchDemoRecipes } from './demo.ts'
 
 // Boş bırakılırsa Vite proxy'si üzerinden aynı origin kullanılır
 const API_URL = import.meta.env.VITE_API_URL ?? ''
 const STORAGE_KEY = 'buzdolabi:malzemeler'
+const MAGNET_TONES = ['saffron', 'tomato', 'mint', 'sky', 'lilac'] as const
 
 function loadSaved(): string[] {
   try {
@@ -19,8 +21,23 @@ function loadSaved(): string[] {
   }
 }
 
+/** Her mıknatısa adından türeyen sabit bir eğim ve renk verir. */
+function magnetStyle(name: string) {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) | 0
+  const tilt = ((Math.abs(h) % 9) - 4) * 0.9
+  return { tone: MAGNET_TONES[Math.abs(h) % MAGNET_TONES.length], tilt }
+}
+
+const TIMES: { label: string; value: number | undefined }[] = [
+  { label: 'Acelem yok', value: undefined }, { label: '15 dk', value: 15 }, { label: '30 dk', value: 30 }, { label: '1 saat', value: 60 },
+]
+
 export default function App() {
-  const [ingredients, setIngredients] = useState<string[]>(() => { const saved = loadSaved(); return saved.length || !DEMO_MODE ? saved : ['yumurta', 'domates', 'biber', 'patates', 'yoğurt'] })
+  const [ingredients, setIngredients] = useState<string[]>(() => {
+    const saved = loadSaved()
+    return saved.length || !DEMO_MODE ? saved : ['yumurta', 'domates', 'biber', 'patates', 'yoğurt', 'kaşar peyniri']
+  })
   const [draft, setDraft] = useState('')
   const [diet, setDiet] = useState<Diet>('hepsi')
   const [maxMinutes, setMaxMinutes] = useState<number | undefined>(undefined)
@@ -29,7 +46,9 @@ export default function App() {
   const [recipes, setRecipes] = useState<ApiRecipe[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [cooking, setCooking] = useState<ApiRecipe | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const resultsRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ingredients)) } catch { /* gizli sekme */ }
@@ -46,7 +65,7 @@ export default function App() {
   const generate = async () => {
     const list = draft.trim() ? addIngredients(ingredients, draft) : ingredients
     if (list.length === 0) {
-      setError('Önce buzdolabındaki birkaç malzemeyi yaz.')
+      setError('Dolap boş görünüyor. Önce birkaç malzeme ekle.')
       return
     }
     setIngredients(list)
@@ -60,6 +79,7 @@ export default function App() {
       const req = { ingredients: list, diet, maxMinutes, servings, strict }
       const res = DEMO_MODE ? await fetchDemoRecipes(req) : await fetchRecipes(API_URL, req, ctrl.signal)
       setRecipes(res.recipes)
+      requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
     } catch (e) {
       if (!ctrl.signal.aborted) setError(e instanceof Error ? e.message : 'Bir hata oluştu.')
     } finally {
@@ -67,133 +87,148 @@ export default function App() {
     }
   }
 
-  const suggestions = SUGGESTED_INGREDIENTS.filter((s) => !ingredients.includes(s)).slice(0, 10)
+  const suggestions = SUGGESTED_INGREDIENTS.filter((s) => !ingredients.includes(s)).slice(0, 9)
 
   return (
-    <>
-      <nav className="navbar" aria-label="Uygulama">
-        <div className="navbar-inner">
-          <span className="navbar-title">Buzdolabı Şefi</span>
-          {DEMO_MODE && <span className="navbar-tag">Önizleme</span>}
-        </div>
-      </nav>
+    <div className="app">
+      <header className="topbar">
+        <span className="brand">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3" /><path d="M5 9.5h14M8.5 5.5v2M8.5 12.5v3" /></svg>
+          Buzdolabı Şefi
+        </span>
+        {DEMO_MODE && <span className="tag">Önizleme · örnek tarifler</span>}
+      </header>
 
-      <main className="page">
-        <header className="hero">
-          <p className="eyebrow">Yapay zekâ destekli tarifler</p>
-          <h1>Dolabında ne varsa,<br />ondan güzel bir yemek.</h1>
-          <p className="lede">Malzemeleri yaz, sana ev usulü tarifler hazırlayalım.</p>
-        </header>
+      <main className="layout">
+        <section className="intro">
+          <p className="kicker">Yapay zekâ ile ev yemekleri</p>
+          <h1>Bugün dolapta<br /><span className="hl">ne var?</span></h1>
+          <p className="lede">Malzemeleri kapağa yapıştır, şef sana o malzemelerle yapılacak ev usulü tarifler çıkarsın. İstersen adım adım birlikte pişirelim.</p>
 
-        <section className="group" aria-labelledby="ingredient-label">
-          <h2 id="ingredient-label" className="group-title">Malzemeler</h2>
-          <div className="surface">
-            <div className="search">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
-              <input
-                id="ingredient"
-                value={draft}
-                placeholder="Malzeme ekle (ör. yumurta, domates)"
-                aria-labelledby="ingredient-label"
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitDraft() }
-                }}
-              />
-              {draft.trim() && <button type="button" className="text-btn" onClick={commitDraft}>Ekle</button>}
-            </div>
-
-            {ingredients.length > 0 && (
-              <ul className="tokens">
-                {ingredients.map((i) => (
-                  <li key={i} className="token">
-                    {i}
-                    <button type="button" aria-label={`${i} malzemesini çıkar`} onClick={() => remove(i)}>
-                      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
-                    </button>
-                  </li>
+          <div className="prefs" aria-label="Tercihler">
+            <fieldset className="pref">
+              <legend>Beslenme</legend>
+              <div className="pills">
+                {DIETS.map((d) => (
+                  <label key={d} className={diet === d ? 'pill on' : 'pill'}>
+                    <input type="radio" name="diet" checked={diet === d} onChange={() => setDiet(d)} />{DIET_LABELS[d]}
+                  </label>
                 ))}
-              </ul>
-            )}
-
-            {suggestions.length > 0 && (
-              <div className="suggest">
-                <span className="suggest-label">Öneriler</span>
-                <div className="suggest-row">
-                  {suggestions.map((s) => (
-                    <button key={s} type="button" className="suggest-chip" onClick={() => setIngredients((c) => addIngredients(c, s))}>{s}</button>
-                  ))}
+              </div>
+            </fieldset>
+            <fieldset className="pref">
+              <legend>Süre</legend>
+              <div className="pills">
+                {TIMES.map((t) => (
+                  <label key={t.label} className={maxMinutes === t.value ? 'pill on' : 'pill'}>
+                    <input type="radio" name="time" checked={maxMinutes === t.value} onChange={() => setMaxMinutes(t.value)} />{t.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="pref-row">
+              <div className="pref">
+                <span className="legend" id="servings-label">Kaç kişi?</span>
+                <div className="counter" role="group" aria-labelledby="servings-label">
+                  <button type="button" aria-label="Azalt" disabled={servings <= 1} onClick={() => setServings((n) => Math.max(1, n - 1))}>−</button>
+                  <output aria-live="polite">{servings}</output>
+                  <button type="button" aria-label="Artır" disabled={servings >= 12} onClick={() => setServings((n) => Math.min(12, n + 1))}>+</button>
                 </div>
               </div>
-            )}
+              <label className="toggle" htmlFor="strict">
+                <input id="strict" type="checkbox" role="switch" checked={strict} onChange={(e) => setStrict(e.target.checked)} />
+                <span className="track" aria-hidden="true" />
+                <span>Markete çıkmam,<br />sadece elimdekiler</span>
+              </label>
+            </div>
           </div>
-          {ingredients.length > 0 && (
-            <button type="button" className="text-btn group-foot" onClick={() => setIngredients([])}>Tümünü temizle</button>
-          )}
         </section>
 
-        <section className="group" aria-labelledby="pref-label">
-          <h2 id="pref-label" className="group-title">Tercihler</h2>
-          <div className="surface list">
-            <div className="row">
-              <span className="row-label">Beslenme</span>
-              <Segmented name="diet" options={DIETS.map((d) => ({ label: DIET_LABELS[d], value: d }))} value={diet} onChange={setDiet} />
-            </div>
-            <div className="row">
-              <span className="row-label">Süre</span>
-              <Segmented name="time" options={TIMES} value={maxMinutes} onChange={setMaxMinutes} />
-            </div>
-            <div className="row">
-              <span className="row-label">Kişi sayısı</span>
-              <div className="stepper" role="group" aria-label="Kişi sayısı">
-                <button type="button" aria-label="Azalt" disabled={servings <= 1} onClick={() => setServings((n) => Math.max(1, n - 1))}>−</button>
-                <output aria-live="polite">{servings}</output>
-                <button type="button" aria-label="Artır" disabled={servings >= 12} onClick={() => setServings((n) => Math.min(12, n + 1))}>+</button>
+        <section className={`fridge${loading ? ' shaking' : ''}`} aria-labelledby="fridge-title">
+          <div className="fridge-handle" aria-hidden="true" />
+          <div className="fridge-head">
+            <h2 id="fridge-title">Dolabın</h2>
+            <span className="count">{ingredients.length} malzeme</span>
+          </div>
+
+          <div className="label-maker">
+            <input
+              id="ingredient"
+              value={draft}
+              placeholder="Malzeme yaz, Enter'a bas"
+              aria-label="Malzeme ekle"
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitDraft() } }}
+            />
+            <button type="button" onClick={commitDraft} disabled={!draft.trim()}>Yapıştır</button>
+          </div>
+
+          {ingredients.length === 0 ? (
+            <p className="empty">Kapak boş. Yukarıya yaz ya da aşağıdan seç.</p>
+          ) : (
+            <ul className="magnets">
+              {ingredients.map((i, idx) => {
+                const m = magnetStyle(i)
+                return (
+                  <li key={i} className={`magnet ${m.tone}`} style={{ '--tilt': `${m.tilt}deg`, '--i': idx } as React.CSSProperties}>
+                    <span className="emoji" aria-hidden="true">{ingredientEmoji(i)}</span>
+                    <span>{i}</span>
+                    <button type="button" aria-label={`${i} malzemesini çıkar`} onClick={() => remove(i)}>×</button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          {suggestions.length > 0 && (
+            <div className="shelf">
+              <span className="shelf-label">Hızlı ekle</span>
+              <div className="shelf-row">
+                {suggestions.map((s) => (
+                  <button key={s} type="button" onClick={() => setIngredients((c) => addIngredients(c, s))}>
+                    <span aria-hidden="true">{ingredientEmoji(s)}</span>{s}
+                  </button>
+                ))}
               </div>
             </div>
-            <label className="row" htmlFor="strict">
-              <span className="row-label">Sadece elimdekiler</span>
-              <span className="switch">
-                <input id="strict" type="checkbox" role="switch" checked={strict} onChange={(e) => setStrict(e.target.checked)} />
-                <span aria-hidden="true" />
-              </span>
-            </label>
+          )}
+
+          <div className="fridge-foot">
+            {ingredients.length > 0 && <button type="button" className="ghost" onClick={() => setIngredients([])}>Kapağı temizle</button>}
+            <button type="button" className="cook-btn" onClick={generate} disabled={loading}>
+              {loading ? 'Şef düşünüyor…' : 'Ne pişirsem?'}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </button>
+          </div>
+          {error && <p className="error" role="alert">{error}</p>}
+        </section>
+      </main>
+
+      {loading && (
+        <div className="pot-loader" aria-live="polite">
+          <div className="pot" aria-hidden="true">
+            {ingredients.slice(0, 5).map((i, idx) => <span key={i} style={{ '--d': `${idx * 0.25}s` } as React.CSSProperties}>{ingredientEmoji(i)}</span>)}
+            <div className="pot-body" />
+          </div>
+          <p>Malzemeler tencereye giriyor, tarifler birkaç saniyede hazır.</p>
+        </div>
+      )}
+
+      {!loading && recipes.length > 0 && (
+        <section className="results" ref={resultsRef} aria-labelledby="results-title">
+          <div className="results-head">
+            <h2 id="results-title">Dolabından çıkan {recipes.length} tarif</h2>
+            <p>Bir tarifi seç, malzemelere bak, sonra "Pişirmeye başla" ile adım adım ilerle.</p>
+          </div>
+          <div className="cards">
+            {recipes.map((r, idx) => <RecipeCard key={`${r.title}-${idx}`} recipe={r} index={idx} defaultOpen={idx === 0} onCook={() => setCooking(r)} />)}
           </div>
         </section>
+      )}
 
-        <button type="button" className="cta" onClick={generate} disabled={loading}>
-          {loading ? <><span className="spinner" aria-hidden="true" /> Hazırlanıyor</> : 'Tarif öner'}
-        </button>
-        {error && <p className="error" role="alert">{error}</p>}
+      <footer className="footer">Tarifler yapay zekâ ile üretilir. Pişirirken damak tadını ve alerjilerini göz önünde bulundur.</footer>
 
-        {loading && <p className="loading" aria-live="polite">Şef malzemelerine bakıyor, birkaç saniye sürebilir.</p>}
-
-        {!loading && recipes.length > 0 && (
-          <section className="results" aria-labelledby="results-label">
-            <h2 id="results-label" className="section-title">Senin için {recipes.length} tarif</h2>
-            {recipes.map((r, idx) => <RecipeCard key={`${r.title}-${idx}`} recipe={r} defaultOpen={idx === 0} />)}
-          </section>
-        )}
-
-        <footer className="footer">Tarifler yapay zekâ ile üretilir. Pişirirken damak tadını ve alerjilerini göz önünde bulundur.</footer>
-      </main>
-    </>
-  )
-}
-
-const TIMES: { label: string; value: number | undefined }[] = [
-  { label: 'Fark etmez', value: undefined }, { label: '15 dk', value: 15 }, { label: '30 dk', value: 30 }, { label: '1 sa', value: 60 },
-]
-
-function Segmented<T>({ name, options, value, onChange }: { name: string; options: { label: string; value: T }[]; value: T; onChange: (v: T) => void }) {
-  return (
-    <div className="segmented" role="radiogroup">
-      {options.map((o) => (
-        <label key={o.label} className={o.value === value ? 'on' : ''}>
-          <input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} />
-          {o.label}
-        </label>
-      ))}
+      {cooking && <CookingMode recipe={cooking} onClose={() => setCooking(null)} />}
     </div>
   )
 }
