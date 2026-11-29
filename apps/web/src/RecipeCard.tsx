@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import type { Recipe } from '@buzdolabi/shared'
+import { recipeVideoLink, type ApiRecipe, type Recipe } from '@buzdolabi/shared'
 
 const DIFFICULTY: Record<Recipe['difficulty'], string> = { kolay: 'Kolay', orta: 'Orta', zor: 'Zor' }
 
-export function RecipeCard({ recipe, defaultOpen }: { recipe: Recipe; defaultOpen?: boolean }) {
+export function RecipeCard({ recipe, defaultOpen }: { recipe: ApiRecipe; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(!!defaultOpen)
   const total = recipe.prepMinutes + recipe.cookMinutes
+  const video = recipeVideoLink(recipe)
 
   return (
     <article className="card">
@@ -42,6 +43,9 @@ export function RecipeCard({ recipe, defaultOpen }: { recipe: Recipe; defaultOpe
             )}
           </div>
           <div>
+            <a className="video-link" href={video.url} target="_blank" rel="noopener noreferrer">
+              <span className="yt" aria-hidden>▶</span> {video.label}
+            </a>
             <h3>Hazırlanışı</h3>
             <ol className="steps">{recipe.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
             {recipe.tips.length > 0 && (

@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Recipe } from '@buzdolabi/shared';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { recipeVideoLink, type ApiRecipe, type Recipe } from '@buzdolabi/shared';
 import { colors } from './theme';
 
 const DIFFICULTY: Record<Recipe['difficulty'], string> = { kolay: 'Kolay', orta: 'Orta', zor: 'Zor' };
 
-export function RecipeCard({ recipe, defaultOpen }: { recipe: Recipe; defaultOpen?: boolean }) {
+export function RecipeCard({ recipe, defaultOpen }: { recipe: ApiRecipe; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(!!defaultOpen);
   const missing = recipe.missingIngredients.length;
+  const video = recipeVideoLink(recipe);
 
   return (
     <View style={styles.card}>
@@ -38,6 +39,11 @@ export function RecipeCard({ recipe, defaultOpen }: { recipe: Recipe; defaultOpe
           {missing > 0 && (
             <Text style={styles.missing}>Alışveriş listesi: {recipe.missingIngredients.join(', ')}</Text>
           )}
+
+          <Pressable onPress={() => Linking.openURL(video.url)} style={styles.video} accessibilityRole="link">
+            <Text style={styles.videoIcon}>▶</Text>
+            <Text style={styles.videoText}>{video.label}</Text>
+          </Pressable>
 
           <Text style={[styles.h3, { marginTop: 12 }]}>Hazırlanışı</Text>
           {recipe.steps.map((s, idx) => (
@@ -74,6 +80,9 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', gap: 10, marginBottom: 10 },
   stepNo: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accentSoft, color: colors.accent, textAlign: 'center', lineHeight: 24, fontWeight: '700', overflow: 'hidden' },
   stepText: { flex: 1, color: colors.text, lineHeight: 21 },
+  video: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', marginTop: 12, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.border },
+  videoIcon: { backgroundColor: colors.accent, color: '#fff', fontSize: 10, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, overflow: 'hidden' },
+  videoText: { color: colors.text, fontWeight: '600' },
   tips: { backgroundColor: colors.greenSoft, borderRadius: 10, padding: 12, marginTop: 4 },
   tipText: { color: colors.text, marginBottom: 4 },
 });

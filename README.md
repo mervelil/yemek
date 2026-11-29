@@ -34,6 +34,7 @@ Mobilde gerçek telefonda test ederken `apps/mobile/.env` içine bilgisayarını
 2. Uygulama `@buzdolabi/shared` içindeki `fetchRecipes` ile backend'e istek atar.
 3. Backend, Claude'dan **structured output** (JSON şeması) ile 3 tarif ister; yanıt zod ile doğrulanır.
 4. Her tarifte malzemeler (dolapta olanlar ✓), eksik malzemeler (alışveriş listesi), adımlar ve püf noktaları gösterilir.
+5. Her tarifte bir YouTube butonu var. `apps/server/.env` içinde `YOUTUBE_API_KEY` (YouTube Data API v3) tanımlıysa backend yemeğin en alakalı videosunu bulup doğrudan ona bağlar; tanımlı değilse buton yemeğin adıyla YouTube araması açar. Video adresi asla yapay zekâya yazdırılmaz, böylece uydurma bağlantı oluşmaz.
 
 API anahtarı yalnızca backend'de durur; web ve mobil uygulama anahtarı hiç görmez. Backend IP başına dakikada 10 istekle sınırlandırılmıştır.
 

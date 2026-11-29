@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { RecipeRequestSchema } from "@buzdolabi/shared";
 import { MODEL, RecipeGenerationError, generateRecipes } from "./recipes.ts";
+import { findRecipeVideo } from "./youtube.ts";
 
 const app = express();
 app.use(express.json({ limit: "20kb" }));
@@ -42,7 +43,10 @@ app.post("/api/recipes", rateLimit, async (req, res) => {
     return void res.status(400).json({ error: "En az bir malzeme yazmalısın (en fazla 30)." });
   }
   try {
-    res.json(await generateRecipes(parsed.data));
+    const { recipes } = await generateRecipes(parsed.data);
+    // YOUTUBE_API_KEY varsa her tarif için gerçek bir video ekle (paralel, hata olursa atlanır)
+    const videos = await Promise.all(recipes.map((r) => findRecipeVideo(r.title)));
+    res.json({ recipes: recipes.map((r, i) => (videos[i] ? { ...r, video: videos[i] } : r)) });
   } catch (err) {
     if (err instanceof RecipeGenerationError) return void res.status(err.status).json({ error: err.message });
     if (err instanceof Anthropic.AuthenticationError) {

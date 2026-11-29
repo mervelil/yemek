@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   DIETS, DIET_LABELS, SUGGESTED_INGREDIENTS, addIngredients, fetchRecipes,
-  type Diet, type Recipe,
+  type ApiRecipe, type Diet,
 } from '@buzdolabi/shared'
 import { RecipeCard } from './RecipeCard.tsx'
 import { DEMO_MODE, fetchDemoRecipes } from './demo.ts'
@@ -26,7 +26,7 @@ export default function App() {
   const [maxMinutes, setMaxMinutes] = useState<number | undefined>(undefined)
   const [servings, setServings] = useState(2)
   const [strict, setStrict] = useState(false)
-  const [recipes, setRecipes] = useState<Recipe[]>([])
+  const [recipes, setRecipes] = useState<ApiRecipe[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)

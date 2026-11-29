@@ -1,4 +1,4 @@
-import type { Recipe, RecipeRequest, RecipeResponse } from '@buzdolabi/shared'
+import type { ApiResponse, Recipe, RecipeRequest } from '@buzdolabi/shared'
 
 /** VITE_DEMO=1 ile derlenince backend yerine bu örnek tarifler gösterilir (API anahtarı gerekmez). */
 export const DEMO_MODE = import.meta.env.VITE_DEMO === '1'
@@ -83,7 +83,7 @@ const SAMPLES: Recipe[] = [
   },
 ]
 
-export async function fetchDemoRecipes(req: RecipeRequest): Promise<RecipeResponse> {
+export async function fetchDemoRecipes(req: RecipeRequest): Promise<ApiResponse> {
   await new Promise((r) => setTimeout(r, 1400))
   const servings = req.servings ?? 2
   return { recipes: SAMPLES.map((r) => ({ ...r, servings })) }

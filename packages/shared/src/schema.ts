@@ -48,3 +48,13 @@ export const RecipeResponseSchema = z.object({
   recipes: z.array(RecipeSchema),
 });
 export type RecipeResponse = z.infer<typeof RecipeResponseSchema>;
+
+/** Backend'in uygulamaya döndürdüğü yanıt: modelin tariflerine isteğe bağlı YouTube videosu eklenir. */
+export const RecipeVideoSchema = z.object({ url: z.string(), title: z.string() });
+export type RecipeVideo = z.infer<typeof RecipeVideoSchema>;
+
+export const ApiRecipeSchema = RecipeSchema.extend({ video: RecipeVideoSchema.optional() });
+export type ApiRecipe = z.infer<typeof ApiRecipeSchema>;
+
+export const ApiResponseSchema = z.object({ recipes: z.array(ApiRecipeSchema) });
+export type ApiResponse = z.infer<typeof ApiResponseSchema>;

@@ -93,3 +93,6 @@ button, input, select { font: inherit; color: inherit; }
 .tips h4 { margin: 0 0 4px; color: var(--green); }
 .tips ul { margin: 0; padding-left: 18px; }
 .footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 32px; }
+.video-link { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); color: var(--text); text-decoration: none; font-weight: 600; font-size: .9rem; }
+.video-link:hover, .video-link:focus-visible { border-color: var(--accent); color: var(--accent); }
+.video-link .yt { display: inline-grid; place-items: center; width: 22px; height: 16px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font-size: .6rem; }

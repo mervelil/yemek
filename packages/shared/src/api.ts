@@ -1,4 +1,4 @@
-import { RecipeResponseSchema, type RecipeRequest, type RecipeResponse } from "./schema.ts";
+import { ApiResponseSchema, type ApiResponse, type RecipeRequest } from "./schema.ts";
 
 export class RecipeApiError extends Error {
   readonly status?: number;
@@ -9,7 +9,7 @@ export class RecipeApiError extends Error {
 }
 
 /** Web ve mobil uygulamanın backend'e tarif isteği gönderdiği tek fonksiyon. */
-export async function fetchRecipes(baseUrl: string, req: RecipeRequest, signal?: AbortSignal): Promise<RecipeResponse> {
+export async function fetchRecipes(baseUrl: string, req: RecipeRequest, signal?: AbortSignal): Promise<ApiResponse> {
   let res: Response;
   try {
     res = await fetch(`${baseUrl.replace(/\/$/, "")}/api/recipes`, {
@@ -26,5 +26,5 @@ export async function fetchRecipes(baseUrl: string, req: RecipeRequest, signal?:
     const msg = (body as { error?: string } | null)?.error ?? "Tarif oluşturulamadı, lütfen tekrar dene.";
     throw new RecipeApiError(msg, res.status);
   }
-  return RecipeResponseSchema.parse(body);
+  return ApiResponseSchema.parse(body);
 }
